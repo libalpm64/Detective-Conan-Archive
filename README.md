@@ -131,8 +131,8 @@ These include CR subs, the dub is optional and has a secondary Japanese track.
 - [DC-Fan-Subs] 0-757 https://github.com/x-cord/conan 
 - [DC-Fan-Subs-Pull-15] 0-757 https://github.com/SkinnerK/conan/tree/master
 
-### Manually done subs (ongoing)
-412, 694, 726, 727-728, 729, 730, 731-732, 733, 734, 735, 736, 737, 738-739, 740-741, 742, 743, 744-745, 746-747, 748-749, 750
+### Manually done subs
+214-723
 
 ## Other Sources
 - [Case-Closed] 001-130 https://nyaa.si/view/645282 (The funimation dub)
