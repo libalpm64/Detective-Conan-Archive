@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Detective Conan Archival Project - Subtitle Processing"""
 
+from apply_chapters import remaster
 import os
 import re
 import subprocess
@@ -18,11 +19,8 @@ except ImportError:
     subprocess.run(["pip", "install", "pyyaml"], check=True)
     import yaml
 
-# === Configuration ===
 
 DEFAULT_CONFIG = {
-    'skip_dubbed_episodes': False,
-    'dubbed_episodes': [],
     'subtitle_labels': {'fan_subs': 'Fan Subs [English]', 'bb_subs': 'BB Subs [English]'},
     'directories': {
         'base_dir': str(Path(__file__).parent),
@@ -51,7 +49,6 @@ def load_config() -> Dict:
                 with open(path, 'r', encoding='utf-8') as f:
                     config = yaml.safe_load(f)
                 logger.info(f"Loaded config from {path}")
-                # Merge with defaults
                 for key, value in DEFAULT_CONFIG.items():
                     if key not in config:
                         config[key] = value
@@ -117,7 +114,6 @@ def find_ffmpeg(directories: Dict) -> Tuple[str, str]:
     return "ffmpeg", "ffprobe"
 
 
-# Initialize globals
 CONFIG = load_config()
 DIRS = setup_directories(CONFIG)
 setup_logging(CONFIG, DIRS['base_dir'])
@@ -127,12 +123,10 @@ DIRS['temp_dir'].mkdir(exist_ok=True)
 logger.info(f"Directories: Shows={DIRS['shows_dir']}, FanSubs={DIRS['fan_subs_dir']}, BBSubs={DIRS['bb_subs_dir']}")
 logger.info(f"FFmpeg: {FFMPEG}")
 
-# === Source Detection ===
 
 SOURCE_PATTERNS = [
     ("erai-raws", lambda f: "[Erai-raws] Detective Conan -" in f and "[Multiple Subtitle]" in f),
     ("reghost-fabre", lambda f: "[RAW Reghost-Fabre]" in f),
-    ("crunchyroll", lambda f: "[Crunchyroll]" in f),
     ("fabre-remastered", lambda f: "[Fabre-RAW] Detective Conan Remastered" in f),
     ("fabre", lambda f: "[Fabre-RAW] Detective Conan" in f),
     ("bilibili", lambda f: "bilibili" in f.lower()),
@@ -149,20 +143,31 @@ def detect_source(filename: str) -> str:
 EPISODE_PATTERNS = [
     r'\[Erai-raws\] Detective Conan - (\d{4})',
     r'\[RAW Reghost-Fabre\] Detective Conan (\d{1,4})',
-    r'\[Crunchyroll\] Detective Conan - (\d{1,4})',
     r'\[Fabre-RAW\] Detective Conan (?:Remastered )?(\d{4})',
     r'Detective Conan (\d{4})',
 ]
 
+def remaster_cut(filename: str) -> Optional[str]:
+    name = filename.lower()
+    if re.search(r"crunchyroll|\[cr\]|bilibili|reghost|480p", name):
+        return None
+    if re.search(r"hulu|blu[ ._-]?ray|\bbdrip\b", name):
+        return "hulu"
+    return "nfjp"
+
+
 def extract_episode(filename: str) -> Optional[int]:
     """Extract episode number from filename."""
+    if re.search(r"crunchyroll|\[cr\]", filename, re.I):
+        return None
+    match = re.search(r"(?:S\d+E|Detective Conan Remastered |NFJP\] Detective Conan - )(\d{3,4})(?!\d)", filename, re.I)
+    if match and 214 <= int(match[1]) <= 693:
+        return int(match[1])
     for pattern in EPISODE_PATTERNS:
         if match := re.search(pattern, filename):
             return int(match.group(1))
     return None
 
-
-# === Subtitle Handling ===
 
 def get_subtitle_path(ep: int, sub_type: str) -> Optional[Path]:
     """Get subtitle file path for episode."""
@@ -199,19 +204,14 @@ def sync_subtitle(video: Path, sub_in: Path, sub_out: Path) -> bool:
     return False
 
 
-# === Episode Configuration ===
-
 def get_episode_config(ep: int, source: str) -> Dict:
     """Get processing configuration for episode."""
-    # Skip BiliBili - already has embedded subs
     if source == "bilibili":
         return {'skip': True, 'message': 'BiliBili file - subs already embedded'}
     
-    # Erai-raws 1-123: rename only
     if source == "erai-raws" and 1 <= ep <= 123:
         return {'rename_only': True, 'output_format': 'remastered'}
     
-    # Episode ranges
     if 1 <= ep <= 123:
         return CONFIG.get('episodes_1_123', {'keep_existing': True, 'fan': True, 'bb': False})
     elif 124 <= ep <= 753:
@@ -230,8 +230,6 @@ def get_output_name(ep: int, source: str, config: Dict) -> str:
     return f"Detective Conan Remastered {ep:04d} [1080p].mkv"
 
 
-# === Muxing ===
-
 def mux_subtitles(video: Path, fan_sub: Optional[Path], bb_sub: Optional[Path], 
                   output: Path, config: Dict) -> bool:
     """Mux video with subtitle tracks."""
@@ -245,14 +243,12 @@ def mux_subtitles(video: Path, fan_sub: Optional[Path], bb_sub: Optional[Path],
         input_idx = 1
         sub_idx = 0
         
-        # Keep existing subs
         if config.get('keep_existing', False):
             maps.extend(["-map", "0:s?"])
             sub_idx = 1
         
         labels = CONFIG.get('subtitle_labels', {})
         
-        # Add fan subs
         if fan_sub and fan_sub.exists() and config.get('fan', True):
             cmd.extend(["-i", str(fan_sub)])
             maps.extend(["-map", f"{input_idx}:s"])
@@ -261,7 +257,6 @@ def mux_subtitles(video: Path, fan_sub: Optional[Path], bb_sub: Optional[Path],
             input_idx += 1
             sub_idx += 1
         
-        # Add BB subs
         if bb_sub and bb_sub.exists() and config.get('bb', True):
             cmd.extend(["-i", str(bb_sub)])
             maps.extend(["-map", f"{input_idx}:s"])
@@ -287,15 +282,23 @@ def mux_subtitles(video: Path, fan_sub: Optional[Path], bb_sub: Optional[Path],
     return False
 
 
-# === Processing ===
-
 def process_episode(video: Path, ep: int) -> bool:
     """Process a single episode."""
     try:
         logger.info(f"\n{'='*50}\nProcessing Episode {ep}: {video.name}\n{'='*50}")
 
+        if video.name.lower().endswith((".remaster.mkv", ".chaptered.mkv")):
+            return True
         source = detect_source(video.name)
         logger.info(f"Source: {source}")
+
+        if 214 <= ep <= 693:
+            cut = remaster_cut(video.name)
+            if not cut:
+                logger.warning("Unsupported video for episode %s. Use NFJP or Hulu/Blu-ray.", ep)
+                return False
+            logger.info("Created %s", remaster(video, ep, cut, FFMPEG, FFPROBE))
+            return True
 
         config = get_episode_config(ep, source)
 
@@ -321,19 +324,6 @@ def process_episode(video: Path, ep: int) -> bool:
             logger.info(f"Skipping: {config.get('message', 'configured to skip')}")
             return True
 
-        if CONFIG.get('skip_dubbed_episodes') and ep in set(CONFIG.get('dubbed_episodes', [])):
-            logger.info("Dubbed episode, skipping processing")
-            if video.name != output_name:
-                try:
-                    if output.exists():
-                        logger.warning(f"Target already exists: {output}. Overwriting.")
-                        output.unlink()
-                    video.rename(output)
-                except Exception as e:
-                    logger.error(f"Failed to rename dubbed episode: {e}")
-                    return False
-            return True
-
         if config.get('rename_only'):
             if video.name != output_name:
                 logger.info(f"Renaming: {video.name} -> {output_name}")
@@ -348,6 +338,9 @@ def process_episode(video: Path, ep: int) -> bool:
             logger.info(f"[OK] Episode {ep}")
             return True
 
+        if not DIRS["fan_subs_dir"].exists() or not shutil.which("ffs"):
+            logger.error("Legacy processing requires fan subtitles and FFSubSync")
+            return False
         fan_orig = get_subtitle_path(ep, "fan") if config.get('fan') else None
         bb_orig = get_subtitle_path(ep, "bb") if config.get('bb') else None
 
@@ -415,7 +408,6 @@ def process_episode(video: Path, ep: int) -> bool:
         return False
 
 
-
 def process_season(season_dir: Path):
     """Process all episodes in a season directory."""
     logger.info(f"\n{'#'*50}\nProcessing: {season_dir.name}\n{'#'*50}")
@@ -430,7 +422,6 @@ def process_season(season_dir: Path):
     
     logger.info(f"Found {len(episodes)} episodes")
     
-    # Format breakdown
     formats = {}
     for f, _ in episodes:
         fmt = detect_source(f.name)
@@ -443,7 +434,7 @@ def process_season(season_dir: Path):
 
 def validate_setup() -> bool:
     """Validate required directories and tools exist."""
-    missing = [name for name in ['shows_dir', 'fan_subs_dir'] 
+    missing = [name for name in ['shows_dir']
                if not DIRS.get(name) or not DIRS[name].exists()]
     
     if missing:
@@ -453,12 +444,10 @@ def validate_setup() -> bool:
     if not DIRS.get('bb_subs_dir') or not DIRS['bb_subs_dir'].exists():
         logger.warning(f"BB subs directory not found: {DIRS.get('bb_subs_dir')}")
     
-    # Check tools
     try:
         subprocess.run(["ffs", "--version"], capture_output=True, text=True)
     except FileNotFoundError:
-        logger.error("FFSubSync not found! pip install ffsubsync")
-        return False
+        logger.warning("FFSubSync unavailable for legacy subtitle processing")
     
     try:
         subprocess.run([FFMPEG, "-version"], capture_output=True, text=True)

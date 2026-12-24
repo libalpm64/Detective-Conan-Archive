@@ -1,8 +1,8 @@
 # The Detective Conan Archival Project
 
-Rather than providing videos, this is a comprehensive script to watch Detective Conan for English viewers (and others if you use API translations).
+Rather than providing videos, this is a comprehensive script to watch Detective Conan for English viewers .
 
-Note that these are all remasters. The remasters are significantly higher quality but come at the cost of file size. The file size is ~1.2 TB for the entire series.
+Note that these are all remasters. The remasters are significantly higher quality but come at the cost of file size and some artifacts. The file size is ~1.2 TB for the entire series.
 
 ## Legal Notice
 To denote, this is for archival purposes only. We are not promoting piracy and it is illegal under international law. Please keep this in mind when running this script that you must have a license from the official sources and depending on that license from the streaming provider you may or may not distribute these EPs in any capacity.
@@ -19,19 +19,38 @@ To denote, this is for archival purposes only. We are not promoting piracy and i
 ### [ER] Detective Conan Remastered 001-123
 - CR subs, good quality.
   
-### [NFJP] Detective Conan Remaster 124-693
-- BB resynced, decent translation quality.
-- Fan subs, varying quality usually less consistent than BB.
+### [NFJP] Episodes 124–213
+
+These episodes use resynced BiliBili subtitles and fan subtitles. Translation quality is poor. Currently in a work in progress for in-house.
+
+### [NFJP] Episodes 214–693 · In-house English subtitles
+
+Use Netflix Japan for the entire range until the Bluerays remasters come out in HQ.
+
+We spent months correcting some of the HuluJP lines (note these map back to HuluJP but have be significantly corrected timing wise). This doesn't
+fix translation issues or fast syllables. 
+
+**Hulu Japan next-ep preview subtitles are coming soon.** Preview chapter markers are already included where available.
+
+The script writes a separate `.remaster.mkv` with one English ASS track and the matching opening and ending chapters. Episode 425 keeps its existing chapters. To process a single file with Python and FFmpeg on your PATH, run one of these commands from the repository root.
+
+```powershell
+py source/apply_chapters.py nfjp 589 "Detective Conan Remastered 0589 [1080p].mkv" --remaster
+py source/apply_chapters.py hulu 589 "Hulu S15E589.mkv" --remaster
+```
+
+#### NFJP video notes
+
 - Eva noted issues:
   - AI Artifacts (Ep 284+): From episode 284 onwards, Netflix utilizes AI upscaling which introduces sharpening artifacts and haloing around lineart.
   - Missing Content: These sources do not contain "Next Episode Previews."
   - Ep 515-521: May contain "Anime 7" branding/logos in the intro or preview segments.
   - Ep 520: Missing the "Final Joke" segment (contains only the hint).
   - Broadcast Artifacts: Some episodes retain TV broadcast glitches at the very start or end of the file.
-  - Do not use 515 of NFJP. Use the BB source.
+
    
-### [BB] Detective Conan 515, 694-753
-- Decent quality/translations.
+### [BB] Detective Conan 694-753
+- Bad translations.
 - Eva noted issues:
   - This source suffers from "wacky decimation" (frame pacing issues) and heavy compression.
   - The top-right "Conan" station logo is masked using DVD or Catalan/Galician sources where possible.
@@ -44,9 +63,9 @@ To denote, this is for archival purposes only. We are not promoting piracy and i
 
 ## Notes on Remasters
 There is a current English dub effort going on. The new episodes that are dubbed are:  
-1-5, 7, 10, 43, 48-49, 57-58, 76, 128-129, 162, 170-171, 176-178, 188-193, 219, 226-227, 230-231, 258-259, 277-280, 286-288, 307-311, 335-336, 338-341, 345-347, 371-372, 425
+1-5, 7, 10, 43, 48-49, 57-58, 76, 128-129, 162, 170-171, 176-178, 188-193, 219, 226-227, 230-231, 242, 258-259, 277-280, 286-288, 307-311, 335-336, 338-341, 345-347, 371-372, 385-387, 425, 429-430, 462-465, 484-485
 
-These include CR subs, the dub is optional and has a secondary Japanese track. 
+Dub availability does not change subtitle selection for episodes 214–693.
 
 ## Detective Conan Movies
 
@@ -127,19 +146,17 @@ These include CR subs, the dub is optional and has a secondary Japanese track.
 - [Erai-Raws] 754-1132 https://nyaa.si/view/1862421
 
 ### Subtitles
-- [Fabre-Raw-BB-Subs] 124-723 https://nyaa.si/view/1907075  
+- [Fabre-Raw-BB-Subs] 124-213, 694-723 https://nyaa.si/view/1907075
 - [DC-Fan-Subs] 0-757 https://github.com/x-cord/conan 
 - [DC-Fan-Subs-Pull-15] 0-757 https://github.com/SkinnerK/conan/tree/master
 
-### Manually done subs (ongoing)
-412, 694, 726, 727-728, 729, 730, 731-732, 733, 734, 735, 736, 737, 738-739, 740-741, 742, 743, 744-745, 746-747, 748-749, 750
 
 ## Other Sources
 - [Case-Closed] 001-130 https://nyaa.si/view/645282 (The funimation dub)
 - [DVDRJ2] 001-502 https://nyaa.si/view/836765 (The OG DVDs)
+- [Eva-Movies-01-23] https://nyaa.si/view/1573183 (Bili WEB-DL)
 - [Anonymous-CR] 001-123 https://nyaa.si/view/1421295  (Messed up AR 1920x1080 instead of 1440x1080)
 - [Fabre-Raw-CR-USA] Dubbed EP https://nyaa.si/view/2040031  (Only watch if you like the dub. Aggressive vibrant colors)
-- [Eva-Movies-01-23] https://nyaa.si/view/1573183 (Bili WEB-DL)
 
 ## Specials
 - [Magic Kaito] https://nyaa.si/view/1623648

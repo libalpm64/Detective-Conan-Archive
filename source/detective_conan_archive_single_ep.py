@@ -9,10 +9,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from detective_conan_archive import (
     process_episode,
     extract_episode,
-    get_episode_config,
-    detect_source,
     DIRS,
-    CONFIG,
     logger
 )
 
@@ -21,23 +18,17 @@ def test_episode(ep_num: int) -> bool:
     """Test processing a single episode."""
     logger.info(f"\n{'='*50}\nTesting Episode {ep_num}\n{'='*50}")
     
-    # Find the episode file
     for season in sorted(DIRS['shows_dir'].iterdir()):
         if not season.is_dir() or "Season" not in season.name:
             continue
         
         for video in season.glob("*.mkv"):
+            if video.name.lower().endswith((".remaster.mkv", ".chaptered.mkv")):
+                continue
             if extract_episode(video.name) == ep_num:
                 logger.info(f"Found: {video.name}")
                 logger.info(f"Location: {season.name}")
-                
-                # Show config
-                source = detect_source(video.name)
-                config = get_episode_config(ep_num, source)
-                logger.info(f"Source: {source}")
-                logger.info(f"Config: {config}")
-                
-                # Process
+
                 success = process_episode(video, ep_num)
                 logger.info(f"\n{'[OK]' if success else '[FAIL]'} Episode {ep_num}")
                 return success
@@ -50,11 +41,9 @@ def main():
     print("="*50)
     print("Detective Conan - Single Episode Test")
     print("="*50)
-    print(f"\nSkip dubbed: {CONFIG.get('skip_dubbed_episodes', False)}")
     print("\nTest episodes:")
-    print("  6   - Crunchyroll (keep existing)")
     print("  124 - First Fan + BB subs")
-    print("  200 - Mid-range Fan + BB")
+    print("  515 - In-house NFJP subtitles and chapters")
     print("  724 - Fabre/Netflix (Fan + BB from SRT)")
     print("  754 - Erai-raws (keep CR, add fan)")
     
@@ -78,10 +67,4 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        import yaml
-    except ImportError:
-        import subprocess
-        subprocess.run(["pip", "install", "pyyaml"], check=True)
-    
     main()
