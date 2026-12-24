@@ -150,7 +150,6 @@ Dub availability does not change subtitle selection for episodes 214–693.
 - [DC-Fan-Subs] 0-757 https://github.com/x-cord/conan 
 - [DC-Fan-Subs-Pull-15] 0-757 https://github.com/SkinnerK/conan/tree/master
 
-
 ## Other Sources
 - [Case-Closed] 001-130 https://nyaa.si/view/645282 (The funimation dub)
 - [DVDRJ2] 001-502 https://nyaa.si/view/836765 (The OG DVDs)
