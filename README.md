@@ -114,7 +114,7 @@ Dub availability does not change subtitle selection for episodes 214–693.
 | 26 | **Black Iron Submarine** | [Nyaa Link](https://nyaa.si/view/1748824) | After Ep 1080 | |
 | 27 | **The Million-dollar Pentagram** | [Nyaa Link](https://nyaa.si/view/1904388) | After Ep 863 | n/a |
 | 28 | **One-eyed Flashback** | [Nyaa Link](https://nyaa.si/view/2050063) | After Ep 850 | n/a |
-| 29 | **Fallen Angel of the Highway** | TBD | After Ep 1045 |
+| 29 | **Fallen Angel of the Highway** | [Nyaa Link](https://nyaa.si/view/2189826) | After Ep 1045 |
 
 ### English Dubs
 
